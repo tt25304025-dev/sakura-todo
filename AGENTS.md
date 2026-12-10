@@ -43,7 +43,7 @@ A single-page todo app in plain TypeScript (no framework). Users can add, edit, 
 
 - `src/todo.ts`: task model and pure operations (add, edit, toggle, delete, clear, filter) plus `localStorage` load/save. Keep logic here, not in the DOM code, so it stays unit-testable.
 - `src/main.ts`: builds the UI, handles events, and renders the list. Entry point from `index.html`.
-- `src/style.css`: all styles. Dark theme over a grunge background image (hotlinked from `img.magnific.com` in `body`).
+- `src/style.css`: all styles. Dark/light themes over a procedural background (CSS wash plus an inline SVG grain texture; no external images).
 - `src/todo.test.ts`: unit tests for `todo.ts`, run with `vp test`.
 
 ## Conventions

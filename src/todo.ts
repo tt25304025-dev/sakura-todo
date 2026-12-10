@@ -1,15 +1,28 @@
+export type Priority = "low" | "medium" | "high";
+
 export interface Todo {
   id: string;
   text: string;
   completed: boolean;
   createdAt: number;
+  priority: Priority;
 }
 
 export const STORAGE_KEY = "todo-app.tasks.v1";
+export const MAX_TEXT_LENGTH = 200;
+export const PRIORITIES: readonly Priority[] = ["low", "medium", "high"];
 
 export type Filter = "all" | "active" | "completed";
 
-function createId(): string {
+export interface Stats {
+  total: number;
+  done: number;
+  active: number;
+  highPending: number;
+  percent: number;
+}
+
+export function createId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
@@ -22,15 +35,29 @@ export function normalizeText(text: string): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function isTodo(value: unknown): value is Todo {
-  if (typeof value !== "object" || value === null) return false;
+function isPriority(value: unknown): value is Priority {
+  return typeof value === "string" && (PRIORITIES as readonly string[]).includes(value);
+}
+
+/** Accepts tasks saved before priorities existed and fills in the default. */
+function parseTodo(value: unknown): Todo | null {
+  if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
-  return (
-    typeof v.id === "string" &&
-    typeof v.text === "string" &&
-    typeof v.completed === "boolean" &&
-    typeof v.createdAt === "number"
-  );
+  if (
+    typeof v.id !== "string" ||
+    typeof v.text !== "string" ||
+    typeof v.completed !== "boolean" ||
+    typeof v.createdAt !== "number"
+  ) {
+    return null;
+  }
+  return {
+    id: v.id,
+    text: v.text,
+    completed: v.completed,
+    createdAt: v.createdAt,
+    priority: isPriority(v.priority) ? v.priority : "medium",
+  };
 }
 
 /** Loads tasks from storage. Corrupt or missing data yields an empty list. */
@@ -39,7 +66,8 @@ export function loadTodos(storage: Storage = localStorage): Todo[] {
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isTodo) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(parseTodo).filter((t): t is Todo => t !== null);
   } catch {
     return [];
   }
@@ -53,16 +81,25 @@ export function saveTodos(todos: Todo[], storage: Storage = localStorage): void 
   }
 }
 
-export function addTodo(todos: Todo[], text: string, now = Date.now()): Todo[] {
+export function addTodo(
+  todos: Todo[],
+  text: string,
+  priority: Priority = "medium",
+  now = Date.now(),
+): Todo[] {
   const clean = normalizeText(text);
   if (!clean) return todos;
-  return [{ id: createId(), text: clean, completed: false, createdAt: now }, ...todos];
+  return [{ id: createId(), text: clean, completed: false, createdAt: now, priority }, ...todos];
 }
 
 export function updateTodoText(todos: Todo[], id: string, text: string): Todo[] {
   const clean = normalizeText(text);
   if (!clean) return todos;
   return todos.map((t) => (t.id === id ? { ...t, text: clean } : t));
+}
+
+export function setPriority(todos: Todo[], id: string, priority: Priority): Todo[] {
+  return todos.map((t) => (t.id === id ? { ...t, priority } : t));
 }
 
 export function toggleTodo(todos: Todo[], id: string): Todo[] {
@@ -77,6 +114,16 @@ export function clearCompleted(todos: Todo[]): Todo[] {
   return todos.filter((t) => !t.completed);
 }
 
+/** Moves the task with `id` so it sits at `toIndex` in the full list. */
+export function reorderTodos(todos: Todo[], id: string, toIndex: number): Todo[] {
+  const from = todos.findIndex((t) => t.id === id);
+  if (from === -1) return todos;
+  const next = [...todos];
+  const [moved] = next.splice(from, 1);
+  next.splice(Math.max(0, Math.min(toIndex, next.length)), 0, moved);
+  return next;
+}
+
 export function filterTodos(todos: Todo[], filter: Filter): Todo[] {
   switch (filter) {
     case "active":
@@ -86,4 +133,13 @@ export function filterTodos(todos: Todo[], filter: Filter): Todo[] {
     default:
       return todos;
   }
+}
+
+export function getStats(todos: Todo[]): Stats {
+  const total = todos.length;
+  const done = todos.filter((t) => t.completed).length;
+  const active = total - done;
+  const highPending = todos.filter((t) => !t.completed && t.priority === "high").length;
+  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+  return { total, done, active, highPending, percent };
 }
