@@ -4,13 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vp dev",
-    "build": "tsc && vp build",
+    "dev": "node init && vp dev",
+    "build": "node init && tsc && vp build",
     "preview": "vp preview",
     "prepare": "vp config"
   },
   "dependencies": {
-    "gsap": "^3.15.1"
+    "gsap": "^3.15.1",
+    "node-fetch": "^3.3.2"
   },
   "devDependencies": {
     "typescript": "~7.0.2",
