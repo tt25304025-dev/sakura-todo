@@ -9,7 +9,7 @@ export const STORAGE_KEY = "todo-app.tasks.v1";
 
 export type Filter = "all" | "active" | "completed";
 
-export function createId(): string {
+function createId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }

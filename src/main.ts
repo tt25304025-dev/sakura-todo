@@ -5,7 +5,7 @@ import {
   deleteTodo,
   filterTodos,
   loadTodos,
-  normalizeText,
+  STORAGE_KEY,
   saveTodos,
   toggleTodo,
   updateTodoText,
@@ -52,6 +52,7 @@ const list = app.querySelector<HTMLUListElement>("#list")!;
 const empty = app.querySelector<HTMLParagraphElement>("#empty")!;
 const summary = app.querySelector<HTMLParagraphElement>("#summary")!;
 const clearBtn = app.querySelector<HTMLButtonElement>("#clear-completed")!;
+const filterNav = app.querySelector<HTMLElement>(".filters")!;
 const filterButtons = app.querySelectorAll<HTMLButtonElement>("[data-filter]");
 
 function commit(next: Todo[]) {
@@ -127,6 +128,14 @@ function renderItem(todo: Todo): HTMLLIElement {
   return li;
 }
 
+function emptyMessage(): string | null {
+  if (todos.length === 0) return "Add your first task above.";
+  if (filterTodos(todos, filter).length > 0) return null;
+  if (filter === "completed") return "No completed tasks yet.";
+  if (filter === "active") return "All done. Nice work!";
+  return "No tasks match this filter.";
+}
+
 function render() {
   const visible = filterTodos(todos, filter);
   const remaining = todos.filter((t) => !t.completed).length;
@@ -138,19 +147,9 @@ function render() {
       ? "Nothing here yet"
       : `${remaining} of ${todos.length} task${todos.length === 1 ? "" : "s"} left`;
 
-  if (visible.length === 0) {
-    empty.hidden = false;
-    empty.textContent =
-      todos.length === 0
-        ? "Add your first task above."
-        : filter === "completed"
-          ? "No completed tasks yet."
-          : filter === "active"
-            ? "All done. Nice work!"
-            : "No tasks match this filter.";
-  } else {
-    empty.hidden = true;
-  }
+  const message = emptyMessage();
+  empty.hidden = message === null;
+  empty.textContent = message ?? "";
 
   filterButtons.forEach((b) => {
     const active = b.dataset.filter === filter;
@@ -159,18 +158,13 @@ function render() {
   });
 
   clearBtn.disabled = !todos.some((t) => t.completed);
-
-  if (editingId) {
-    const editInput = list.querySelector<HTMLInputElement>(".edit-input");
-    editInput?.focus();
-    editInput?.setSelectionRange(editInput.value.length, editInput.value.length);
-  }
 }
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  if (!normalizeText(input.value)) return;
-  commit(addTodo(todos, input.value));
+  const next = addTodo(todos, input.value);
+  if (next === todos) return; // blank input is ignored
+  commit(next);
   input.value = "";
   input.focus();
 });
@@ -178,14 +172,17 @@ form.addEventListener("submit", (e) => {
 function startEdit(id: string) {
   editingId = id;
   render();
+  const editInput = list.querySelector<HTMLInputElement>(".edit-input");
+  editInput?.focus();
+  editInput?.setSelectionRange(editInput.value.length, editInput.value.length);
 }
 
 function finishEdit(id: string, value: string | null) {
   editingId = null;
-  if (value !== null && normalizeText(value)) {
-    commit(updateTodoText(todos, id, value));
-  } else {
+  if (value === null) {
     render();
+  } else {
+    commit(updateTodoText(todos, id, value)); // blank value leaves the task unchanged
   }
 }
 
@@ -206,9 +203,8 @@ list.addEventListener("click", (e) => {
       commit(deleteTodo(todos, id));
       break;
     case "save": {
-      const value =
-        list.querySelector<HTMLInputElement>(`.edit-input[data-id="${id}"]`)?.value ?? null;
-      finishEdit(id, value);
+      const value = el.closest(".item")?.querySelector<HTMLInputElement>(".edit-input")?.value;
+      finishEdit(id, value ?? null);
       break;
     }
     case "cancel":
@@ -217,18 +213,13 @@ list.addEventListener("click", (e) => {
   }
 });
 
-list.addEventListener("dblclick", (e) => {
-  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-action="edit"]');
-  if (el) startEdit(el.dataset.id!);
-});
-
 list.addEventListener("keydown", (e) => {
-  const target = e.target as HTMLElement;
+  const target = e.target as HTMLInputElement;
   if (!target.classList.contains("edit-input")) return;
-  const id = (target as HTMLInputElement).dataset.id!;
+  const id = target.dataset.id!;
   if (e.key === "Enter") {
     e.preventDefault();
-    finishEdit(id, (target as HTMLInputElement).value);
+    finishEdit(id, target.value);
   } else if (e.key === "Escape") {
     e.preventDefault();
     finishEdit(id, null);
@@ -237,27 +228,27 @@ list.addEventListener("keydown", (e) => {
 
 // Clicking outside an open editor saves it, matching common todo app behaviour.
 list.addEventListener("focusout", (e) => {
-  const target = e.target as HTMLElement;
+  const target = e.target as HTMLInputElement;
   if (!target.classList.contains("edit-input")) return;
   const related = (e as FocusEvent).relatedTarget as HTMLElement | null;
   if (related && related.closest(".item")?.contains(target)) return;
-  if (editingId === (target as HTMLInputElement).dataset.id) {
-    finishEdit((target as HTMLInputElement).dataset.id!, (target as HTMLInputElement).value);
+  if (editingId === target.dataset.id) {
+    finishEdit(target.dataset.id!, target.value);
   }
 });
 
-filterButtons.forEach((b) =>
-  b.addEventListener("click", () => {
-    filter = b.dataset.filter as Filter;
-    render();
-  }),
-);
+filterNav.addEventListener("click", (e) => {
+  const el = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-filter]");
+  if (!el) return;
+  filter = el.dataset.filter as Filter;
+  render();
+});
 
 clearBtn.addEventListener("click", () => commit(clearCompleted(todos)));
 
 // Keep multiple open tabs in sync.
 window.addEventListener("storage", (e) => {
-  if (e.key === null || e.key.startsWith("todo-app.")) {
+  if (e.key === null || e.key === STORAGE_KEY) {
     todos = loadTodos();
     render();
   }
