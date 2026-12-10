@@ -4,6 +4,10 @@ A dark-first, dashboard-style task manager built with TypeScript, Vite+, and GSA
 
 **Live demo:** <https://todo.rttthushan.workers.dev>
 
+**Repository:** <https://github.com/tt25304025-dev/sakura-todo>
+
+[![CI](https://github.com/tt25304025-dev/sakura-todo/actions/workflows/ci.yml/badge.svg)](https://github.com/tt25304025-dev/sakura-todo/actions/workflows/ci.yml)
+
 ## Screenshots
 
 | Desktop dashboard (dark)                                                         | Desktop dashboard (light)                                                          |
