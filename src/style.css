@@ -332,6 +332,8 @@ button {
   margin: 0 auto;
   padding: 26px 0 40px;
   align-items: start;
+  /* Clip decorative glows that bleed past the right edge (prevents horizontal scroll). */
+  overflow-x: clip;
 }
 
 .layout.wide {
