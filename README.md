@@ -207,8 +207,8 @@ vp run build                              # produce dist/
 
 **Assets.**
 
-- `public/images/bg-fuji.png` (background), `public/images/robot-mascot.webp`, and `public/images/samurai-robot.webp` (mascots) were supplied by the project owner for this app. Their original source and licence have **not** been verified. Confirm you have the right to publish them before making the repository public, or replace them.
-- `public/images/og-image.jpg` is derived from `bg-fuji.png` (cropped and resized) and carries the same licensing status.
+- `public/images/bg-fuji.png` (background), `public/images/robot-mascot.webp`, and `public/images/samurai-robot.webp` (mascots) were created by the project owner, Thushan, who holds all rights and authorises their publication and redistribution as part of this project. No third-party licence applies.
+- `public/images/og-image.jpg` is derived from `bg-fuji.png` (cropped and resized) and carries the same ownership.
 - `public/favicon.svg` and all UI icons are original SVG drawings created for this project.
 - No font files are loaded. The font stack names Inter first and falls back to locally installed system fonts.
 

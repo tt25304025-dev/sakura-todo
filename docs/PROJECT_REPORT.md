@@ -140,7 +140,6 @@ Full details are in [`TESTING.md`](TESTING.md).
 - The mobile sidebar filter row clips the "Upcoming" label.
 - Only Chromium has been tested for browser behaviour.
 - No automated end-to-end tests exist, and the unit tests cover only `todo.ts`.
-- The mascot and background artwork were supplied for the project, and their licences have not been verified.
 - The project has no licence file yet.
 
 ## 7. Verification gaps
