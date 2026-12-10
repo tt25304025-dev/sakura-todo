@@ -219,4 +219,6 @@ Thushan. Built as a portfolio project for demonstrating a production-quality Typ
 - [`docs/TESTING.md`](docs/TESTING.md): test and verification results
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): deployment and maintenance
 - [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md): project report and lessons learned
+- [`docs/SECURITY.md`](docs/SECURITY.md): security review and open findings
+- [`docs/adr/`](docs/adr/README.md): architecture decision records
 - [`CHANGELOG.md`](CHANGELOG.md): development history
