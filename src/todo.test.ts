@@ -173,6 +173,8 @@ describe("localStorage persistence", () => {
       completed: true,
       createdAt: 1,
       priority: "medium",
+      due: null,
+      completedAt: null,
     });
   });
 

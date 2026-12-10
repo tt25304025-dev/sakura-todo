@@ -5,29 +5,45 @@ export const prefersReducedMotion = (): boolean =>
 
 const finePointer = (): boolean => window.matchMedia("(pointer: fine)").matches;
 
-/** Slowly drifting particles with soft glow, drawn on a fixed background canvas. */
-export function startParticles(canvas: HTMLCanvasElement): void {
+/** Duration helper: zero under reduced motion so GSAP tweens resolve instantly. */
+export const motion = (seconds: number): number => (prefersReducedMotion() ? 0 : seconds);
+
+/** Falling sakura petals drawn on a fixed canvas behind the UI. */
+export function startSakura(canvas: HTMLCanvasElement): void {
   if (prefersReducedMotion()) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  type P = { x: number; y: number; r: number; vx: number; vy: number; a: number };
-  let particles: P[] = [];
+  type Petal = {
+    x: number;
+    y: number;
+    size: number;
+    vx: number;
+    vy: number;
+    rot: number;
+    vr: number;
+    sway: number;
+    phase: number;
+  };
+  let petals: Petal[] = [];
   let w = 0;
   let h = 0;
-  let dpr = 1;
+  let last = performance.now();
 
-  const spawn = (): P => ({
+  const spawn = (fresh: boolean): Petal => ({
     x: Math.random() * w,
-    y: Math.random() * h,
-    r: 0.6 + Math.random() * 1.8,
-    vx: (Math.random() - 0.5) * 0.15,
-    vy: -0.05 - Math.random() * 0.2,
-    a: 0.2 + Math.random() * 0.5,
+    y: fresh ? Math.random() * h : -20,
+    size: 6 + Math.random() * 7,
+    vx: 0.2 + Math.random() * 0.4,
+    vy: 0.6 + Math.random() * 0.8,
+    rot: Math.random() * Math.PI * 2,
+    vr: (Math.random() - 0.5) * 0.04,
+    sway: 0.5 + Math.random() * 1.2,
+    phase: Math.random() * Math.PI * 2,
   });
 
   const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = window.innerWidth;
     h = window.innerHeight;
     canvas.width = w * dpr;
@@ -35,32 +51,48 @@ export function startParticles(canvas: HTMLCanvasElement): void {
     canvas.style.width = `${w}px`;
     canvas.style.height = `${h}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.min(90, Math.round((w * h) / 18000));
-    particles = Array.from({ length: count }, spawn);
+    const count = Math.min(36, Math.round((w * h) / 45000));
+    petals = Array.from({ length: count }, () => spawn(true));
   };
 
-  const frame = () => {
+  const drawPetal = (p: Petal) => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.beginPath();
+    // Five-lobed blossom approximated with a rounded petal shape.
+    ctx.moveTo(0, -p.size);
+    ctx.bezierCurveTo(p.size * 0.9, -p.size * 0.6, p.size * 0.6, p.size * 0.5, 0, p.size * 0.7);
+    ctx.bezierCurveTo(-p.size * 0.6, p.size * 0.5, -p.size * 0.9, -p.size * 0.6, 0, -p.size);
+    ctx.fillStyle = "rgba(255, 150, 200, 0.75)";
+    ctx.shadowColor = "rgba(255, 90, 170, 0.8)";
+    ctx.shadowBlur = 10;
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const frame = (now: number) => {
+    const dt = Math.min(48, now - last) / 16.67;
+    last = now;
     ctx.clearRect(0, 0, w, h);
-    const accent = getComputedStyle(document.documentElement).getPropertyValue("--glow-rgb").trim();
-    for (const p of particles) {
-      p.x += p.vx;
-      p.y += p.vy;
-      if (p.y < -5) p.y = h + 5;
-      if (p.x < -5) p.x = w + 5;
-      if (p.x > w + 5) p.x = -5;
-      ctx.beginPath();
-      ctx.fillStyle = `rgba(${accent || "245, 158, 11"}, ${p.a})`;
-      ctx.shadowColor = `rgba(${accent || "245, 158, 11"}, 0.8)`;
-      ctx.shadowBlur = 8;
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
+    for (let i = 0; i < petals.length; i++) {
+      const p = petals[i];
+      p.phase += 0.02 * dt;
+      p.x += (p.vx + Math.sin(p.phase) * p.sway) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+      if (p.y > h + 24 || p.x > w + 24) petals[i] = spawn(false);
+      drawPetal(p);
     }
     requestAnimationFrame(frame);
   };
 
   resize();
   window.addEventListener("resize", resize);
-  requestAnimationFrame(frame);
+  requestAnimationFrame((t) => {
+    last = t;
+    frame(t);
+  });
 }
 
 /** One-shot confetti burst on a full-screen canvas. */
@@ -78,10 +110,10 @@ export function celebrate(canvas: HTMLCanvasElement): void {
   canvas.style.height = `${h}px`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const colors = ["#f59e0b", "#fbbf24", "#84cc16", "#22d3ee", "#f472b6", "#a78bfa"];
+  const colors = ["#f472b6", "#c084fc", "#60a5fa", "#fbbf24", "#34d399", "#f9a8d4"];
   const pieces = Array.from({ length: 140 }, () => ({
     x: w / 2 + (Math.random() - 0.5) * 200,
-    y: h * 0.45,
+    y: h * 0.4,
     vx: (Math.random() - 0.5) * 14,
     vy: -8 - Math.random() * 10,
     rot: Math.random() * Math.PI,
@@ -124,7 +156,7 @@ export function bindMagnetic(root: ParentNode): void {
       const r = el.getBoundingClientRect();
       const x = e.clientX - (r.left + r.width / 2);
       const y = e.clientY - (r.top + r.height / 2);
-      gsap.to(el, { x: x * 0.25, y: y * 0.35, duration: 0.3, ease: "power2.out" });
+      gsap.to(el, { x: x * 0.2, y: y * 0.3, duration: 0.3, ease: "power2.out" });
     });
     el.addEventListener("pointerleave", () => {
       gsap.to(el, { x: 0, y: 0, duration: 0.8, ease: "elastic.out(1, 0.4)" });
@@ -132,21 +164,21 @@ export function bindMagnetic(root: ParentNode): void {
   });
 }
 
-/** Animates a numeric label from its current value to `target`. */
-export function countTo(el: HTMLElement, target: number): void {
+/** Animates a numeric label from its last value to `target`. */
+export function countTo(el: HTMLElement, target: number, suffix = ""): void {
   const current = Number(el.dataset.value ?? "0");
   el.dataset.value = String(target);
   if (prefersReducedMotion()) {
-    el.textContent = String(target);
+    el.textContent = `${target}${suffix}`;
     return;
   }
   const proxy = { v: current };
   gsap.to(proxy, {
     v: target,
-    duration: 0.6,
+    duration: 0.7,
     ease: "power3.out",
     onUpdate: () => {
-      el.textContent = String(Math.round(proxy.v));
+      el.textContent = `${Math.round(proxy.v)}${suffix}`;
     },
   });
 }
@@ -156,12 +188,6 @@ export function setRing(circle: SVGCircleElement, percent: number): void {
   const r = Number(circle.getAttribute("r"));
   const circumference = 2 * Math.PI * r;
   circle.style.strokeDasharray = `${circumference}`;
-  // A round cap would draw a dot at 0%, so hide the arc entirely until there is progress.
-  circle.style.opacity = percent > 0 ? "1" : "0";
   const offset = circumference * (1 - percent / 100);
-  if (prefersReducedMotion()) {
-    circle.style.strokeDashoffset = `${offset}`;
-    return;
-  }
-  gsap.to(circle, { strokeDashoffset: offset, duration: 0.9, ease: "power3.out" });
+  gsap.to(circle, { strokeDashoffset: offset, duration: motion(0.9), ease: "power3.out" });
 }
